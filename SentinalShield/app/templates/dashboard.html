@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<title>SentinelShield Dashboard</title>
+
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+
+body{
+    background:#0d1117;
+    color:white;
+    font-family:Segoe UI,Tahoma,Geneva,Verdana,sans-serif;
+}
+
+.navbar{
+    background:#161b22;
+}
+
+.logo{
+    color:#00d26a;
+    font-weight:bold;
+    font-size:28px;
+}
+
+.card{
+    background:#161b22;
+    border:none;
+    border-radius:15px;
+    box-shadow:0 0 15px rgba(0,0,0,.3);
+    transition:.3s;
+}
+
+.card:hover{
+    transform:translateY(-4px);
+}
+
+.metric{
+    font-size:42px;
+    font-weight:bold;
+}
+
+.table-dark{
+    --bs-table-bg:#161b22;
+}
+
+.badge-high{
+    background:#dc3545;
+}
+
+.badge-medium{
+    background:#ffc107;
+    color:black;
+}
+
+.badge-low{
+    background:#198754;
+}
+
+.footer{
+    text-align:center;
+    margin-top:40px;
+    color:#888;
+}
+
+canvas{
+    max-height:350px;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<nav class="navbar navbar-dark px-4">
+
+<span class="logo">
+
+🛡 SentinelShield SOC Dashboard
+
+</span>
+
+<span id="clock"></span>
+
+</nav>
+
+<div class="container mt-4">
+
+<div class="row">
+
+<div class="col-md-3 mb-4">
+
+<div class="card p-3">
+
+<h6>Total Attacks</h6>
+
+<div id="total" class="metric text-success">
+0
+</div>
+
+</div>
+
+</div>
+
+<div class="col-md-3 mb-4">
+
+<div class="card p-3">
+
+<h6>SQL Injection</h6>
+
+<div id="sql" class="metric text-danger">
+0
+</div>
+
+</div>
+
+</div>
+
+<div class="col-md-3 mb-4">
+
+<div class="card p-3">
+
+<h6>XSS</h6>
+
+<div id="xss" class="metric text-warning">
+0
+</div>
+
+</div>
+
+</div>
+
+<div class="col-md-3 mb-4">
+
+<div class="card p-3">
+
+<h6>Command Injection</h6>
+
+<div id="command" class="metric text-info">
+0
+</div>
+
+</div>
+
+</div>
+
+</div>
+
+<div class="row">
+
+<div class="col-lg-7">
+
+<div class="card p-3">
+
+<h4>Attack Distribution</h4>
+
+<canvas id="attackChart"></canvas>
+
+</div>
+
+</div>
+
+<div class="col-lg-5">
+
+<div class="card p-3">
+
+<h4>Top Attacking IPs</h4>
+
+<table class="table table-dark table-hover">
+
+<thead>
+
+<tr>
+
+<th>IP</th>
+
+<th>Count</th>
+
+</tr>
+
+</thead>
+
+<tbody id="ipTable">
+
+</tbody>
+
+</table>
+
+</div>
+
+</div>
+
+</div>
+
+<div class="mt-4 card p-3">
+
+<h4>Recent Attacks</h4>
+
+<table class="table table-dark table-striped">
+
+<thead>
+
+<tr>
+
+<th>ID</th>
+
+<th>IP</th>
+
+<th>Attack</th>
+
+<th>Severity</th>
+
+<th>Payload</th>
+
+</tr>
+
+</thead>
+
+<tbody id="attackTable">
+
+</tbody>
+
+</table>
+
+</div>
+
+<div class="footer">
+
+SentinelShield • Advanced Intrusion Detection & Web Protection System
+
+</div>
+
+</div>
+
+<script>
+
+let chart=null;
+
+async function loadDashboard(){
+
+const response=await fetch("/api/dashboard");
+
+const data=await response.json();
+
+document.getElementById("total").innerHTML=data.total_attacks;
+document.getElementById("sql").innerHTML=data.sql_injection;
+document.getElementById("xss").innerHTML=data.xss;
+document.getElementById("command").innerHTML=data.command_injection;
+
+let ipRows="";
+
+data.top_ips.forEach(ip=>{
+
+ipRows+=`
+<tr>
+<td>${ip.ip}</td>
+<td>${ip.count}</td>
+</tr>
+`;
+
+});
+
+document.getElementById("ipTable").innerHTML=ipRows;
+
+let attackRows="";
+
+data.recent_attacks.forEach(a=>{
+
+let badge="badge-high";
+
+if(a.severity=="Medium")
+badge="badge-medium";
+
+if(a.severity=="Low")
+badge="badge-low";
+
+attackRows+=`
+<tr>
+
+<td>${a.id}</td>
+
+<td>${a.ip}</td>
+
+<td>${a.attack}</td>
+
+<td>
+
+<span class="badge ${badge}">
+${a.severity}
+</span>
+
+</td>
+
+<td>${a.payload}</td>
+
+</tr>
+`;
+
+});
+
+document.getElementById("attackTable").innerHTML=attackRows;
+
+const chartData=[
+data.sql_injection,
+data.xss,
+data.command_injection,
+data.directory_traversal,
+data.lfi
+];
+
+if(chart){
+chart.destroy();
+}
+
+chart=new Chart(document.getElementById("attackChart"),{
+
+type:"doughnut",
+
+data:{
+
+labels:[
+"SQL Injection",
+"XSS",
+"Command Injection",
+"Directory Traversal",
+"LFI"
+],
+
+datasets:[{
+
+data:chartData,
+
+backgroundColor:[
+"#ff4d4d",
+"#ffb703",
+"#00b4d8",
+"#3a86ff",
+"#8338ec"
+]
+
+}]
+
+},
+
+options:{
+
+plugins:{
+
+legend:{
+
+labels:{
+color:"white"
+}
+
+}
+
+}
+
+}
+
+});
+
+}
+
+function updateClock(){
+
+document.getElementById("clock").innerHTML=
+new Date().toLocaleString();
+
+}
+
+setInterval(updateClock,1000);
+
+setInterval(loadDashboard,5000);
+
+updateClock();
+
+loadDashboard();
+
+</script>
+
+</body>
+
+</html>

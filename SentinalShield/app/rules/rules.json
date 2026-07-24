@@ -1,0 +1,50 @@
+{
+  "sql_injection": [
+    "' OR '1'='1",
+    "'--",
+    "UNION SELECT",
+    "DROP TABLE",
+    "INSERT INTO",
+    "DELETE FROM",
+    "UPDATE SET",
+    "xp_cmdshell",
+    "information_schema"
+  ],
+
+  "xss": [
+    "<script>",
+    "</script>",
+    "javascript:",
+    "onerror=",
+    "onload=",
+    "alert(",
+    "document.cookie"
+  ],
+
+  "command_injection": [
+    "&&",
+    "||",
+    ";",
+    "|",
+    "`",
+    "$(",
+    "cat /etc/passwd",
+    "whoami",
+    "net user"
+  ],
+
+  "directory_traversal": [
+    "../",
+    "..\\",
+    "/etc/passwd",
+    "boot.ini",
+    "windows/system32"
+  ],
+
+  "lfi": [
+    "/etc/passwd",
+    "php://filter",
+    "file://",
+    "input="
+  ]
+}
